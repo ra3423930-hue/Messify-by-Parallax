@@ -116,10 +116,14 @@ begin
   new.updated_at := now();
   new.recorded_by := coalesce(auth.uid(), new.recorded_by);
   if new.untouched_surplus_kg is not null
-     and (tg_op = 'INSERT' or new.untouched_surplus_kg is distinct from old.untouched_surplus_kg)
-     and not private.serving_is_over(
-       (select d.meal_id from public.meal_dishes d where d.id = new.meal_dish_id)) then
-    raise exception 'Surplus can only be entered after the meal has ended';
+     and (tg_op = 'INSERT' or new.untouched_surplus_kg is distinct from old.untouched_surplus_kg) then
+    -- Lock the meal first, so it cannot be restored while its surplus is being saved.
+    perform 1 from public.meals m join public.meal_dishes d on d.meal_id = m.id
+    where d.id = new.meal_dish_id for no key update of m;
+    if not private.serving_is_over(
+      (select d.meal_id from public.meal_dishes d where d.id = new.meal_dish_id)) then
+      raise exception 'Surplus can only be entered after the meal has ended';
+    end if;
   end if;
   if tg_op = 'UPDATE' then
     if new.meal_dish_id <> old.meal_dish_id then
@@ -134,6 +138,25 @@ end;
 $$;
 create trigger guard_dish_production before insert or update on public.dish_production
   for each row execute function private.guard_dish_production();
+
+-- A cancelled meal cannot come back once its food is recorded as surplus. Donated
+-- food always has a recorded surplus, so this covers donations too. After a mistake,
+-- staff cancel any request and clear the surplus; the meal can then be restored.
+create function private.guard_meal_restore() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (
+    select 1 from public.dish_production p
+    join public.meal_dishes d on d.id = p.meal_dish_id
+    where d.meal_id = new.id and p.untouched_surplus_kg is not null) then
+    raise exception 'This meal cannot be restored: its food is already recorded as surplus';
+  end if;
+  return new;
+end;
+$$;
+create trigger guard_meal_restore before update of status on public.meals
+  for each row when (old.status = 'cancelled' and new.status <> 'cancelled')
+  execute function private.guard_meal_restore();
 
 -- ---------------------------------------------------------------------------
 -- Offering a request to one NGO at a time
