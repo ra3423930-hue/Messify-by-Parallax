@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
 
 function App() {
   const [menu, setMenu] = useState([]);
@@ -7,14 +6,20 @@ function App() {
 
   useEffect(() => {
     async function fetchMenu() {
-      const { data, error } = await supabase
-        .from("mess_menu")
-        .select("*");
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/menu"
+        );
 
-      if (error) {
-        setError(error.message);
-      } else {
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to fetch menu");
+        }
+
         setMenu(data);
+      } catch (err) {
+        setError(err.message);
       }
     }
 
