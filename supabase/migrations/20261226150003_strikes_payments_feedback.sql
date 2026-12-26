@@ -153,7 +153,8 @@ begin
 end;
 $$;
 
-create function private.process_finished_meals() returns integer
+-- Processes finished meals dated before p_before, oldest first (null = all).
+create function private.process_meals_before(p_before date) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   v_id bigint;
@@ -162,6 +163,7 @@ begin
   for v_id in
     select m.id from public.meals m
     where m.status = 'published' and m.strikes_processed_at is null and m.ends_at <= now()
+      and (p_before is null or m.meal_date < p_before)
     order by m.ends_at
   loop
     v_count := v_count + private.process_meal_strikes(v_id);
@@ -171,12 +173,12 @@ end;
 $$;
 
 -- Two-week reset. Students at 0 are skipped and stay blocked until they pay.
--- Safe to run often: each cycle is handled once, even if a run was missed.
+-- Safe to run often. If resets were missed, each one is done in date order after
+-- the meals of its own cycle, so a late run gives the same result as an on-time one.
 create function private.reset_strike_cycle() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   v_settings public.mess_settings;
-  v_cycles integer;
   v_cycle date;
   v_student record;
   v_count integer := 0;
@@ -185,32 +187,37 @@ begin
   if v_settings.cycle_start_date is null then
     return 0;
   end if;
-  v_cycles := div(private.local_today() - v_settings.cycle_start_date, 14);
-  if v_cycles < 1 then
-    return 0;
-  end if;
-  v_cycle := v_settings.cycle_start_date + v_cycles * 14;
-  if v_settings.last_reset_cycle >= v_cycle then
-    return 0;
-  end if;
+  v_cycle := coalesce(v_settings.last_reset_cycle, v_settings.cycle_start_date) + 14;
 
-  -- Meals from the old cycle must be counted before the balances go back to 5.
-  perform private.process_finished_meals();
+  while v_cycle <= private.local_today() loop
+    -- Only meals from before this reset are counted before the balances go back to 5.
+    perform private.process_meals_before(v_cycle);
 
-  for v_student in
-    select s.id, s.strikes_remaining from public.students s
-    where s.strikes_remaining between 1 and 4 order by s.id for update
-  loop
-    insert into public.strike_events
-      (student_id, type, change, balance_before, balance_after, cycle_start)
-    values (v_student.id, 'cycle_reset', 5 - v_student.strikes_remaining,
-            v_student.strikes_remaining, 5, v_cycle);
-    update public.students set strikes_remaining = 5 where id = v_student.id;
-    v_count := v_count + 1;
+    for v_student in
+      select s.id, s.strikes_remaining from public.students s
+      where s.strikes_remaining between 1 and 4 order by s.id for update
+    loop
+      insert into public.strike_events
+        (student_id, type, change, balance_before, balance_after, cycle_start)
+      values (v_student.id, 'cycle_reset', 5 - v_student.strikes_remaining,
+              v_student.strikes_remaining, 5, v_cycle);
+      update public.students set strikes_remaining = 5 where id = v_student.id;
+      v_count := v_count + 1;
+    end loop;
+
+    update public.mess_settings set last_reset_cycle = v_cycle;
+    v_cycle := v_cycle + 14;
   end loop;
-
-  update public.mess_settings set last_reset_cycle = v_cycle;
   return v_count;
+end;
+$$;
+
+-- Run by the 5-minute job. Any reset that is due happens first.
+create function private.process_finished_meals() returns integer
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.reset_strike_cycle();
+  return private.process_meals_before(null);
 end;
 $$;
 
