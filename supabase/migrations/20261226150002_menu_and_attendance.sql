@@ -37,6 +37,8 @@ create table public.meals (
   check (choice_deadline <= starts_at),
   check (starts_at < ends_at),
   check ((starts_at at time zone 'Asia/Kolkata')::date = meal_date),
+  constraint meals_end_same_date
+    check ((ends_at at time zone 'Asia/Kolkata')::date = meal_date),
   check (status <> 'published' or published_at is not null)
 );
 create index meals_status_date_idx on public.meals (status, meal_date);
@@ -115,8 +117,10 @@ begin
 
   if new.status is distinct from old.status then
     if new.status = 'published' then
-      if old.status <> 'draft' then
-        raise exception 'Only a draft can be published';
+      -- A cancelled meal can be restored, keeping the students' choices, but only
+      -- if it had been published and its cutoff has not passed.
+      if old.status = 'cancelled' and old.published_at is null then
+        raise exception 'This meal was never published; return it to draft first';
       end if;
       if not exists (select 1 from public.meal_dishes d where d.meal_id = new.id) then
         raise exception 'Add at least one dish before publishing';
@@ -124,8 +128,10 @@ begin
       if new.choice_deadline <= clock_timestamp() then
         raise exception 'The choice deadline has already passed';
       end if;
-      new.published_at := now();
-      new.published_by := auth.uid();
+      if old.status = 'draft' then
+        new.published_at := now();
+        new.published_by := auth.uid();
+      end if;
     elsif new.status = 'draft' then
       if exists (select 1 from public.meal_choices c where c.meal_id = new.id)
          or exists (select 1 from public.attendance a where a.meal_id = new.id) then
@@ -134,7 +140,11 @@ begin
       new.published_at := null;
       new.published_by := null;
     end if;
-  elsif old.status = 'published' then
+  end if;
+
+  -- These rules also cover cancelled meals and changes made together with a new
+  -- status, so cancelling cannot be used to get around the cutoff.
+  if old.published_at is not null and new.status <> 'draft' then
     if (new.meal_date, new.meal_type) is distinct from (old.meal_date, old.meal_type) then
       raise exception 'The date and type of a published meal cannot change';
     end if;
