@@ -18,7 +18,7 @@ export default function RegisterNgo() {
     name: "", registration_no: "", address: "", contact_name: "", phone: "",
   });
   const [password, setPassword] = useState(emptyPassword);
-  const { busy, error, submit } = useSubmit();
+  const { busy, error, submit, clearError } = useSubmit();
 
   if (loading) return <Loading />;
   if (accountError) return <AccountError />;
@@ -56,7 +56,7 @@ export default function RegisterNgo() {
         <Field label="Address" maxLength={500} autoComplete="street-address" {...field("address")} />
         <Field label="Contact person" maxLength={200} autoComplete="name" {...field("contact_name")} />
         <Field label="Phone number" type="tel" maxLength={18} autoComplete="tel" {...field("phone")} />
-        <PasswordFields value={password} onChange={setPassword} />
+        <PasswordFields value={password} onChange={(next) => { setPassword(next); clearError(); }} />
         <Message error={error} />
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Sending…" : "Send for approval"}</Button>
       </form>

@@ -12,7 +12,7 @@ import { emptyPassword, savePassword } from "../lib/password";
 export default function SetPassword() {
   const { loading, emailConfirmed } = useAuth();
   const [password, setPassword] = useState(emptyPassword);
-  const { busy, error, submit } = useSubmit();
+  const { busy, error, submit, clearError } = useSubmit();
   const navigate = useNavigate();
 
   if (loading) return <Loading />;
@@ -36,7 +36,7 @@ export default function SetPassword() {
   return (
     <Card title="Set a password">
       <form onSubmit={save} className="space-y-4">
-        <PasswordFields value={password} onChange={setPassword} />
+        <PasswordFields value={password} onChange={(next) => { setPassword(next); clearError(); }} />
         <Message error={error} />
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Saving…" : "Save password"}</Button>
       </form>

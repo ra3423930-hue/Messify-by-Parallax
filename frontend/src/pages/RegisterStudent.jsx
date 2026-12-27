@@ -14,7 +14,7 @@ const checkEmail = (email) => (isPecEmail(email) ? "" : "Use your @pec.edu.in em
 export default function RegisterStudent() {
   const { loggedIn, loading, account, error: accountError, refresh } = useAuth();
   const [password, setPassword] = useState(emptyPassword);
-  const { busy, error, submit } = useSubmit();
+  const { busy, error, submit, clearError } = useSubmit();
 
   if (loading) return <Loading />;
   if (accountError) return <AccountError />;
@@ -43,7 +43,7 @@ export default function RegisterStudent() {
     <Card title="Choose a password">
       <p>Email confirmed: <strong>{account.email}</strong></p>
       <form onSubmit={register} className="space-y-4">
-        <PasswordFields value={password} onChange={setPassword} />
+        <PasswordFields value={password} onChange={(next) => { setPassword(next); clearError(); }} />
         <Message error={error} />
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Registering…" : "Finish registration"}</Button>
       </form>

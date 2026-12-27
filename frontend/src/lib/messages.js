@@ -15,8 +15,19 @@ const MESSAGES = {
   42501: "You are not allowed to do this.",
 };
 
+// Why Supabase refused a password.
+const WEAK_PASSWORD = {
+  length: "It needs at least 8 characters.",
+  characters: "It needs a lowercase letter, an uppercase letter, a number and a symbol such as !",
+  pwned: "It was found in a known password leak, so choose a different one.",
+};
+
 export function describeError(error) {
   // P0001: written by our own database rules, already in plain words.
   if (error.code === "P0001") return error.message;
+  if (error.code === "weak_password") {
+    const reasons = (error.reasons || []).map((reason) => WEAK_PASSWORD[reason]).filter(Boolean);
+    return [MESSAGES.weak_password, ...reasons].join(" ");
+  }
   return MESSAGES[error.code] || "Something went wrong. Please try again.";
 }
