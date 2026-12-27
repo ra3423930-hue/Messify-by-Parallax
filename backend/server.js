@@ -55,7 +55,14 @@ app.use((error, req, res, next) => {
 
 // Tests load the app without starting the real server.
 if (require.main === module) {
-  app.listen(5000, () => {
+  // Express also calls this when the server could not start.
+  app.listen(5000, (error) => {
+    if (error) {
+      console.error(error.code === "EADDRINUSE"
+        ? "Backend did not start: port 5000 is already in use. Close the other backend first."
+        : `Backend did not start: ${error.message}`);
+      process.exit(1);
+    }
     console.log("Backend running on port 5000");
   });
 }
