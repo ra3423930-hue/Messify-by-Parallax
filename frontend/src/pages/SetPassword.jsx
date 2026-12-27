@@ -1,24 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import EmailCode from "../components/EmailCode";
+import { useAuth } from "../auth/useAuth";
+import EmailLink from "../components/EmailLink";
 import PasswordFields from "../components/PasswordFields";
-import { Button, Card, Message } from "../components/ui";
+import { Button, Card, Loading, Message } from "../components/ui";
 import { useSubmit } from "../components/useSubmit";
 import { emptyPassword, savePassword } from "../lib/password";
 
 // For a forgotten password, and for staff logging in for the first time. The
-// code is always asked for, even when someone is already logged in.
+// email link is always needed, even when someone is already logged in.
 export default function SetPassword() {
-  const [verified, setVerified] = useState(false);
+  const { loading, emailConfirmed } = useAuth();
   const [password, setPassword] = useState(emptyPassword);
   const { busy, error, submit } = useSubmit();
   const navigate = useNavigate();
 
-  if (!verified) {
+  if (loading) return <Loading />;
+  if (!emailConfirmed) {
     return (
       <Card title="Set a password">
-        <p>First, confirm your email with a code.</p>
-        <EmailCode onVerified={() => setVerified(true)} />
+        <p>First, confirm your email with a link.</p>
+        <EmailLink returnTo="/set-password" />
       </Card>
     );
   }

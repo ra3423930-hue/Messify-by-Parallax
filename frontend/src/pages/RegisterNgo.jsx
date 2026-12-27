@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
-import EmailCode from "../components/EmailCode";
+import EmailLink from "../components/EmailLink";
 import PasswordFields from "../components/PasswordFields";
 import { AccountError, Button, Card, Field, Loading, Message } from "../components/ui";
 import { useSubmit } from "../components/useSubmit";
@@ -26,7 +26,7 @@ export default function RegisterNgo() {
     return (
       <Card title="NGO registration">
         <p>After you register, the mess admin reviews your details before you can receive food.</p>
-        <EmailCode newAccount checkEmail={checkEmail} hint="Your organisation's email" />
+        <EmailLink returnTo="/register/ngo" newAccount checkEmail={checkEmail} hint="Your organisation's email" />
       </Card>
     );
   }

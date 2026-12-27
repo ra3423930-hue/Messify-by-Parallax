@@ -3,8 +3,9 @@ import { Link, Navigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../auth/useAuth";
 import { homeFor } from "../lib/account";
+import { linkError } from "../lib/emailLink";
 import { describeError } from "../lib/messages";
-import EmailCode from "../components/EmailCode";
+import EmailLink from "../components/EmailLink";
 import { AccountError, Button, Card, Field, Loading, Message } from "../components/ui";
 import { useSubmit } from "../components/useSubmit";
 
@@ -12,7 +13,7 @@ const link = "font-medium text-emerald-800 underline";
 
 export default function Login() {
   const { loggedIn, loading, account, error: accountError } = useAuth();
-  const [useCode, setUseCode] = useState(false);
+  const [useLink, setUseLink] = useState(Boolean(linkError));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { busy, error, submit } = useSubmit();
@@ -33,7 +34,7 @@ export default function Login() {
 
   return (
     <Card title="Log in">
-      {useCode ? <EmailCode /> : (
+      {useLink ? <EmailLink returnTo="/login" /> : (
         <form onSubmit={logIn} className="space-y-4">
           <Field label="Email" type="email" autoComplete="email" required
             value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -43,8 +44,8 @@ export default function Login() {
           <Button type="submit" disabled={busy} className="w-full">{busy ? "Logging in…" : "Log in"}</Button>
         </form>
       )}
-      <Button look="plain" className="w-full" onClick={() => setUseCode(!useCode)}>
-        {useCode ? "Use my password instead" : "Log in with an email code instead"}
+      <Button look="plain" className="w-full" onClick={() => setUseLink(!useLink)}>
+        {useLink ? "Use my password instead" : "Log in with an email link instead"}
       </Button>
       <ul className="space-y-2 border-t border-stone-200 pt-4 text-sm">
         <li>Forgot your password, or new staff? <Link className={link} to="/set-password">Set a password</Link></li>

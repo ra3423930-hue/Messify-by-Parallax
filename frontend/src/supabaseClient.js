@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import './lib/emailLink' // must read the page address before the client does
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 

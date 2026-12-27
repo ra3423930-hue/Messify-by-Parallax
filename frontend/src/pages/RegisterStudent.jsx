@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
-import EmailCode from "../components/EmailCode";
+import EmailLink from "../components/EmailLink";
 import PasswordFields from "../components/PasswordFields";
 import { AccountError, Button, Card, Loading, Message } from "../components/ui";
 import { useSubmit } from "../components/useSubmit";
@@ -22,7 +22,7 @@ export default function RegisterStudent() {
     return (
       <Card title="Student registration">
         <p>The mess admin must add you to the student list first.</p>
-        <EmailCode newAccount checkEmail={checkEmail} hint="Your @pec.edu.in email" />
+        <EmailLink returnTo="/register/student" newAccount checkEmail={checkEmail} hint="Your @pec.edu.in email" />
       </Card>
     );
   }

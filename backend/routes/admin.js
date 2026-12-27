@@ -14,7 +14,7 @@ async function run(name, values) {
 }
 
 // Creates a staff or admin login without a password. The person proves they own
-// the email with a code, then chooses their own password.
+// the email by opening a link, then chooses their own password.
 router.post("/staff", async (req, res) => {
   const body = req.body || {};
   const fullName = text(body.full_name, "Name");

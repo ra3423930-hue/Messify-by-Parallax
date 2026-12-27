@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import { api } from "../lib/api";
+import { linkToken } from "../lib/emailLink";
 import { AuthContext } from "./useAuth";
 
 export default function AuthProvider({ children }) {
   // undefined: not known yet, null: logged out
   const [userId, setUserId] = useState(supabase ? undefined : null);
+  const [linkUserId, setLinkUserId] = useState(null); // who opened an email link
   const [result, setResult] = useState({});
 
   useEffect(() => {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setUserId(session?.user.id ?? null);
+      if (linkToken && session?.access_token === linkToken) setLinkUserId(session.user.id);
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -38,6 +41,7 @@ export default function AuthProvider({ children }) {
   const known = Boolean(userId) && result.userId === userId;
   const value = {
     loggedIn: Boolean(userId),
+    emailConfirmed: Boolean(userId) && linkUserId === userId,
     loading: userId === undefined || (Boolean(userId) && !known),
     userId,
     account: known ? result.account ?? null : null,

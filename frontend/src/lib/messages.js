@@ -1,7 +1,8 @@
 // Supabase errors in plain words.
 const MESSAGES = {
   invalid_credentials: "Wrong email or password.",
-  otp_expired: "That code is wrong or has expired. Check it, or ask for a new one.",
+  otp_expired: "That link has expired or was already used. Ask for a new one.",
+  access_denied: "That link did not work. Ask for a new one.",
   over_email_send_rate_limit: "Too many emails were sent. Please wait a while and try again.",
   over_request_rate_limit: "Too many attempts. Please wait a few minutes and try again.",
   email_address_not_authorized: "Emails cannot be sent to this address yet. Please tell the mess admin.",

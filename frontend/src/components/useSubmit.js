@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 // Runs one form action at a time and keeps its error message.
-export function useSubmit() {
+export function useSubmit(firstError = "") {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(firstError);
 
   async function submit(action) {
     if (busy) return;
