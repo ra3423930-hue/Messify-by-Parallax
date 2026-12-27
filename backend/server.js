@@ -3,20 +3,17 @@ require("dotenv").config({
 });
 console.log("URL loaded:", !!process.env.SUPABASE_URL);
 console.log("Key loaded:", !!process.env.SUPABASE_KEY);
+console.log("Secret key loaded:", !!process.env.SUPABASE_SECRET_KEY);
 
 const express = require("express");
 const cors = require("cors");
-const { createClient } = require("@supabase/supabase-js");
+const { supabase } = require("./lib/supabase");
 
 const app = express();
 
-app.use(cors());
+// Only our own frontend may call this server from a browser.
+app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
 app.use(express.json());
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_KEY
-);
 
 app.get("/", (req, res) => {
   res.json({ message: "Messify backend is working!" });
@@ -36,6 +33,31 @@ app.get("/api/menu", async (req, res) => {
   res.json(data);
 });
 
-app.listen(5000, () => {
-  console.log("Backend running on port 5000");
+app.use("/api/admin", require("./routes/admin"));
+app.use("/api", require("./routes/auth"));
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Not found" });
 });
+
+// Express needs all four parameters to recognise an error handler.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "The request is not valid JSON" });
+  }
+  if (error.status) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  console.error(error);
+  res.status(500).json({ error: "Something went wrong. Please try again." });
+});
+
+// Tests load the app without starting the real server.
+if (require.main === module) {
+  app.listen(5000, () => {
+    console.log("Backend running on port 5000");
+  });
+}
+
+module.exports = app;
